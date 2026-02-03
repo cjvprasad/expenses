@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <title>Expense OS - Final Pro CRUD & Share</title>
+    <title>Expense OS - Font Heatmap Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -11,9 +11,10 @@
     <style>
         .scroll-container::-webkit-scrollbar { height: 6px; }
         .scroll-container::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
-        .wide-table { min-width: 850px; }
-        .heatmap-label { transition: all 0.4s ease; border-radius: 8px; padding: 4px 8px; }
-        input[type="number"]::-webkit-inner-spin-button { display: none; }
+        .wide-table { min-width: 900px; }
+        input::-webkit-inner-spin-button { display: none; }
+        .modal { transition: opacity 0.25s ease; }
+        .dynamic-font { transition: color 0.3s ease; font-weight: 800; }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen font-sans text-slate-900 pb-10">
@@ -22,89 +23,74 @@
         <div class="max-w-6xl mx-auto flex justify-between items-center">
             <h1 class="text-xl font-black text-blue-400 italic tracking-tighter">EXPENSE_OS</h1>
             <div class="flex items-center gap-2">
-                <select id="roomSelect" onchange="switchRoom()" class="bg-slate-800 text-xs font-bold p-2 rounded-lg border border-slate-700 outline-none text-blue-300"></select>
-                
-                <button onclick="shareViaEmail()" class="bg-emerald-600 p-2 rounded-lg hover:bg-emerald-700 transition" title="Share via Email">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
+                <select id="roomSelect" onchange="switchRoom()" class="bg-slate-800 text-xs font-bold p-2 rounded border border-slate-700 outline-none text-blue-300"></select>
+                <button onclick="toggleModal()" class="bg-slate-700 p-2 rounded-lg hover:bg-slate-600 transition" title="Import Data">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                 </button>
-
-                <button onclick="downloadPDF()" class="bg-blue-600 p-2 rounded-lg hover:bg-blue-700 transition shadow-lg">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                </button>
+                <button onclick="shareViaEmail()" class="bg-emerald-600 p-2 rounded-lg hover:bg-emerald-700 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></button>
+                <button onclick="downloadPDF()" class="bg-blue-600 p-2 rounded-lg hover:bg-blue-700 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg></button>
             </div>
         </div>
     </nav>
 
-    <div id="capture-area" class="max-w-6xl mx-auto p-4 space-y-6">
-        
-        <section class="bg-white rounded-2xl shadow-sm border p-5 no-print">
-            <details>
-                <summary class="text-xs font-black text-slate-400 uppercase cursor-pointer hover:text-blue-500 tracking-widest">System Setup (Rooms & Users)</summary>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 border-t pt-4">
-                    <div>
-                        <h3 class="text-[10px] font-bold text-slate-400 mb-2 uppercase tracking-tighter">Environments</h3>
-                        <div id="roomList" class="space-y-1 mb-3"></div>
-                        <div class="flex gap-1">
-                            <input type="text" id="newRoomInput" placeholder="Room Name" class="flex-1 text-xs border rounded-lg p-2 bg-slate-50">
-                            <button onclick="addRoom()" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold">+</button>
-                        </div>
-                    </div>
-                    <div>
-                        <h3 class="text-[10px] font-bold text-slate-400 mb-2 uppercase tracking-tighter">User List</h3>
-                        <div id="userList" class="space-y-1 mb-3"></div>
-                        <div class="flex gap-1">
-                            <input type="text" id="userInitInput" placeholder="ID" class="w-12 text-xs border rounded-lg p-2 bg-slate-50">
-                            <input type="text" id="userNameInput" placeholder="Name" class="flex-1 text-xs border rounded-lg p-2 bg-slate-50">
-                            <button onclick="addUser()" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold">+</button>
-                        </div>
-                    </div>
-                </div>
-            </details>
-        </section>
-
-        <section class="bg-white rounded-3xl shadow-md border border-slate-100 p-6 no-print">
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
-                <input type="text" id="cat" placeholder="Category" class="border-b-2 p-2 outline-none font-bold text-lg focus:border-blue-500">
-                <input type="date" id="date" class="border-b-2 p-2 outline-none text-slate-500">
-                <button onclick="addOrUpdateEntry()" id="mainActionBtn" class="w-full bg-slate-900 text-white font-black py-2 rounded-xl shadow-lg active:scale-95 transition">SAVE ENTRY</button>
+    <div id="importModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-[100]">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-50" onclick="toggleModal()"></div>
+        <div class="modal-container bg-white w-11/12 md:max-w-md mx-auto rounded-3xl shadow-2xl z-[110] overflow-y-auto p-6">
+            <h2 class="text-lg font-black uppercase text-slate-800 mb-4 tracking-tighter">Import Data</h2>
+            <div class="space-y-4">
+                <textarea id="importText" class="w-full h-40 bg-slate-50 border rounded-xl p-3 text-[10px] font-mono outline-none" placeholder="Paste JSON here..."></textarea>
+                <button onclick="importFromText()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-xs uppercase">Import Ledger</button>
             </div>
-            
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto p-4 space-y-6">
+        <section class="bg-white rounded-3xl shadow-md border border-slate-100 p-6 no-print">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Category</label>
+                    <input type="text" id="cat" list="catSuggestions" class="w-full border-b-2 p-2 outline-none font-bold text-lg focus:border-blue-500">
+                    <datalist id="catSuggestions"></datalist>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Split Total Bill</label>
+                    <input type="number" id="totalBill" oninput="distributeTotal()" placeholder="₹0.00" class="w-full border-b-2 p-2 outline-none font-bold text-lg text-blue-600 focus:border-blue-500">
+                </div>
+                <div><label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Date</label><input type="date" id="date" class="w-full border-b-2 p-2 outline-none text-slate-500"></div>
+                <div class="flex items-end"><button onclick="addOrUpdateEntry()" id="mainActionBtn" class="w-full bg-slate-900 text-white font-black py-3 rounded-2xl hover:bg-blue-600 transition uppercase tracking-widest text-sm">Save Entry</button></div>
+            </div>
             <div id="inputGrid" class="grid grid-cols-1 sm:grid-cols-5 gap-3"></div>
         </section>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-white p-4 rounded-3xl border shadow-sm h-[300px]">
-                <h3 class="text-[10px] font-black text-slate-400 uppercase mb-2">Growth Curve (Cumulative ₹)</h3>
-                <canvas id="growthChart"></canvas>
+        <div id="capture-area" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-3xl border shadow-sm h-[300px]">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase mb-2">Growth Curve</h3>
+                    <canvas id="growthChart"></canvas>
+                </div>
+                <div class="bg-white p-4 rounded-3xl border shadow-sm h-[300px] flex justify-center">
+                    <canvas id="pieChart"></canvas>
+                </div>
             </div>
-            
-            <div class="bg-white p-4 rounded-3xl border shadow-sm h-[300px] flex justify-center">
-                <canvas id="pieChart"></canvas>
-            </div>
-            
-        </div>
 
-        <section class="bg-white rounded-3xl shadow-sm border overflow-hidden">
-            <div class="p-4 bg-slate-900 text-white flex justify-between items-center">
-                <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400" id="currentRoomTitle">Ledger</span>
-                <span id="grandTotal" class="text-xl font-black">₹0</span>
-            </div>
-            <div class="scroll-container overflow-x-auto w-full">
-                <table class="wide-table w-full text-left text-[11px] border-collapse">
-                    <thead class="bg-slate-50 text-slate-500 font-bold border-b">
-                        <tr id="tableHead"></tr>
-                    </thead>
-                    <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
-                    <tfoot id="tableFoot" class="bg-slate-100 font-black border-t-2"></tfoot>
-                </table>
-            </div>
-        </section>
+            <section class="bg-white rounded-3xl shadow-sm border overflow-hidden">
+                <div class="p-4 bg-slate-900 text-white flex justify-between items-center">
+                    <span class="text-[10px] font-bold uppercase text-blue-400 tracking-widest">Transaction Ledger</span>
+                    <span id="grandTotal" class="text-xl font-black">₹0</span>
+                </div>
+                <div class="scroll-container overflow-x-auto w-full">
+                    <table class="wide-table w-full text-left text-[11px] border-collapse">
+                        <thead class="bg-slate-50 text-slate-500 font-bold border-b"><tr id="tableHead"></tr></thead>
+                        <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+                        <tfoot id="tableFoot" class="bg-slate-50 font-black border-t-2"></tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
     </div>
 
     <script>
-        let config = JSON.parse(localStorage.getItem('os_v10_cfg')) || {
+        let config = JSON.parse(localStorage.getItem('os_v_font_cfg')) || {
             activeRoom: 'Room Shared',
             rooms: ['Room Shared', 'Personal'],
             roomUsers: {
@@ -112,187 +98,129 @@
                 'Personal': [{id:'me', name:'Myself'}]
             }
         };
-
-        let expenses = JSON.parse(localStorage.getItem('os_v10_dat')) || [];
+        let expenses = JSON.parse(localStorage.getItem('os_v_font_dat')) || [];
         let editModeId = null;
         let gChart, pChart;
 
         document.getElementById('date').valueAsDate = new Date();
 
-        function addRoom() {
-            const n = document.getElementById('newRoomInput').value.trim();
-            if(n && !config.rooms.includes(n)) {
-                config.rooms.push(n); config.roomUsers[n] = [{id:'me', name:'Myself'}];
-                config.activeRoom = n; saveConfig();
-                document.getElementById('newRoomInput').value = '';
-            }
+        function toggleModal() {
+            document.getElementById('importModal').classList.toggle('opacity-0');
+            document.getElementById('importModal').classList.toggle('pointer-events-none');
         }
-        function editRoom(oldN) {
-            const newN = prompt("New Name for Room:", oldN);
-            if(newN && !config.rooms.includes(newN)) {
-                config.rooms = config.rooms.map(r => r === oldN ? newN : r);
-                config.roomUsers[newN] = config.roomUsers[oldN]; delete config.roomUsers[oldN];
-                expenses.forEach(e => { if(e.room === oldN) e.room = newN; });
-                config.activeRoom = newN; saveConfig(); saveData();
-            }
+
+        function importFromText() {
+            try {
+                expenses = JSON.parse(document.getElementById('importText').value);
+                saveData(); toggleModal();
+            } catch (e) { alert("Invalid JSON"); }
         }
-        function deleteRoom(n) {
-            if(config.rooms.length > 1 && confirm("Delete Room?")) {
-                expenses = expenses.filter(e => e.room !== n);
-                config.rooms = config.rooms.filter(r => r !== n); delete config.roomUsers[n];
-                config.activeRoom = config.rooms[0]; saveConfig(); saveData();
+
+        function distributeTotal() {
+            const total = parseFloat(document.getElementById('totalBill').value) || 0;
+            const users = config.roomUsers[config.activeRoom];
+            const checkedUsers = users.filter(u => document.getElementById(`cb-${u.id}`).checked);
+            if(checkedUsers.length > 0) {
+                const perPerson = (total / checkedUsers.length).toFixed(2);
+                users.forEach(u => document.getElementById(`in-${u.id}`).value = document.getElementById(`cb-${u.id}`).checked ? perPerson : 0);
             }
         }
 
-        function addUser() {
-            const id = document.getElementById('userInitInput').value.toLowerCase().trim();
-            const name = document.getElementById('userNameInput').value.trim();
-            if(id && name) {
-                config.roomUsers[config.activeRoom].push({id, name}); saveConfig();
-                document.getElementById('userInitInput').value = ''; document.getElementById('userNameInput').value = '';
-            }
-        }
-        function editUser(uid) {
-            const u = config.roomUsers[config.activeRoom].find(x => x.id === uid);
-            const nN = prompt("Rename User:", u.name);
-            if(nN) { u.name = nN; saveConfig(); }
-        }
-        function deleteUser(uid) {
-            if(confirm("Remove user?")) {
-                config.roomUsers[config.activeRoom] = config.roomUsers[config.activeRoom].filter(x => x.id !== uid);
-                saveConfig();
-            }
-        }
-
+        function switchRoom() { config.activeRoom = document.getElementById('roomSelect').value; saveConfig(); }
+        
         function addOrUpdateEntry() {
             const users = config.roomUsers[config.activeRoom];
-            const entry = {
-                id: editModeId || Date.now(),
-                room: config.activeRoom,
-                date: document.getElementById('date').value,
-                cat: document.getElementById('cat').value || 'Misc',
-                spends: {}
-            };
+            const entry = { id: editModeId || Date.now(), room: config.activeRoom, date: document.getElementById('date').value, cat: document.getElementById('cat').value.trim(), spends: {} };
             users.forEach(u => entry.spends[u.id] = parseFloat(document.getElementById(`in-${u.id}`).value) || 0);
-            
-            if(editModeId) {
-                expenses = expenses.map(e => e.id === editModeId ? entry : e);
-                editModeId = null;
-                document.getElementById('mainActionBtn').innerText = 'SAVE ENTRY';
-            } else {
-                expenses.push(entry);
-            }
-            saveData();
-            clearInputs();
+            if(editModeId) { expenses = expenses.map(e => e.id === editModeId ? entry : e); editModeId = null; document.getElementById('mainActionBtn').innerText = 'SAVE ENTRY'; }
+            else expenses.push(entry);
+            saveData(); clearInputs();
         }
 
-        function triggerEdit(id) {
-            const e = expenses.find(ex => ex.id === id);
-            editModeId = id;
-            document.getElementById('cat').value = e.cat;
-            document.getElementById('date').value = e.date;
-            config.roomUsers[config.activeRoom].forEach(u => {
-                document.getElementById(`in-${u.id}`).value = e.spends[u.id] || 0;
-            });
-            document.getElementById('mainActionBtn').innerText = 'UPDATE ENTRY';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function delEntry(id) { if(confirm("Delete record?")) { expenses = expenses.filter(e => e.id !== id); saveData(); } }
-
-        function saveConfig() { localStorage.setItem('os_v10_cfg', JSON.stringify(config)); render(); }
-        function saveData() { localStorage.setItem('os_v10_dat', JSON.stringify(expenses)); render(); }
-        function switchRoom() { config.activeRoom = document.getElementById('roomSelect').value; saveConfig(); }
+        function delEntry(id) { if(confirm("Delete?")) { expenses = expenses.filter(e => e.id !== id); saveData(); } }
+        function saveConfig() { localStorage.setItem('os_v_font_cfg', JSON.stringify(config)); render(); }
+        function saveData() { localStorage.setItem('os_v_font_dat', JSON.stringify(expenses)); render(); }
         function clearInputs() { 
-            document.getElementById('cat').value = ''; 
-            config.roomUsers[config.activeRoom].forEach(u => document.getElementById(`in-${u.id}`).value = '');
+            document.getElementById('cat').value = ''; document.getElementById('totalBill').value = '';
+            config.roomUsers[config.activeRoom].forEach(u => { document.getElementById(`in-${u.id}`).value = ''; document.getElementById(`cb-${u.id}`).checked = true; });
         }
 
-        function shareViaEmail() {
-            const room = config.activeRoom;
-            const filtered = expenses.filter(e => e.room === room);
-            const users = config.roomUsers[room];
-            let userTotals = {}; users.forEach(u => userTotals[u.name] = 0);
-            let grand = 0;
-
-            filtered.forEach(e => {
-                users.forEach(u => {
-                    const v = e.spends[u.id] || 0;
-                    userTotals[u.name] += v;
-                    grand += v;
-                });
-            });
-
-            let report = `Expense Summary for Room: ${room}\n----------------------------------\n`;
-            for(let name in userTotals) {
-                report += `${name}: ₹${userTotals[name]}\n`;
-            }
-            report += `----------------------------------\nGRAND TOTAL: ₹${grand}\n\nRaw Data Backup:\n${JSON.stringify(filtered)}`;
-            
-            window.location.href = `mailto:?subject=Monthly Expense Data - ${room}&body=${encodeURIComponent(report)}`;
+        function getColor(value, max) {
+            if (value === 0 || max === 0) return '#64748b'; // Slate 500
+            const ratio = value / max;
+            return `rgba(220, 38, 38, ${Math.max(0.3, ratio)})`; // Red 600 scale
         }
 
         function render() {
             const room = config.activeRoom; const users = config.roomUsers[room];
             document.getElementById('roomSelect').innerHTML = config.rooms.map(r => `<option value="${r}" ${r===room?'selected':''}>${r}</option>`).join('');
-            document.getElementById('currentRoomTitle').innerText = room;
             
-            document.getElementById('roomList').innerHTML = config.rooms.map(r => `<div class="flex justify-between p-2 bg-slate-50 border rounded-lg text-[10px] font-bold mb-1"><span>${r}</span><div class="flex gap-2"><button onclick="editRoom('${r}')">✎</button><button onclick="deleteRoom('${r}')">×</button></div></div>`).join('');
-            document.getElementById('userList').innerHTML = users.map(u => `<div class="flex justify-between p-2 bg-slate-50 border rounded-lg text-[10px] font-bold mb-1"><span>${u.id} - ${u.name}</span><div class="flex gap-2"><button onclick="editUser('${u.id}')">✎</button><button onclick="deleteUser('${u.id}')">×</button></div></div>`).join('');
-
             const filtered = expenses.filter(e => e.room === room).sort((a,b) => new Date(a.date) - new Date(b.date));
-            let userTotals = {}; users.forEach(u => userTotals[u.id] = 0);
-            let grand = 0; let dailyAgg = {};
-
-            filtered.forEach(e => {
-                let rowSum = 0;
-                users.forEach(u => { const v = e.spends[u.id] || 0; userTotals[u.id] += v; rowSum += v; });
-                grand += rowSum;
-                dailyAgg[e.date] = (dailyAgg[e.date] || 0) + rowSum;
-            });
-
-            const maxSpent = Math.max(...Object.values(userTotals));
-            document.getElementById('inputGrid').innerHTML = users.map(u => {
-                const opacity = maxSpent > 0 ? (userTotals[u.id] / maxSpent) : 0;
-                return `
-                <div class="bg-slate-50 p-2 rounded-xl border border-slate-100 shadow-sm">
-                    <div class="heatmap-label flex justify-between text-[10px] font-black uppercase mb-1" style="background: rgba(239, 68, 68, ${opacity}); color: ${opacity > 0.5 ? 'white' : 'black'}">
-                        <span>${u.name}</span>
-                        <span>₹${userTotals[u.id]}</span>
-                    </div>
-                    <input type="number" id="in-${u.id}" placeholder="0" class="w-full bg-transparent text-sm font-bold text-center outline-none border-b border-slate-200">
-                </div>`;
-            }).join('');
-
-            const tHead = document.getElementById('tableHead');
-            tHead.innerHTML = `<th class="p-3 text-center">Date</th><th class="p-3">Item</th>` + users.map(u => `<th class="p-3 text-center uppercase">${u.id}</th>`).join('') + `<th class="p-3 text-right">Total</th><th class="p-3"></th>`;
+            let uTotals = {}; users.forEach(u => uTotals[u.id] = 0);
+            let grand = 0; let dailyAgg = {}; let dailyBreakdown = {};
 
             const tbody = document.getElementById('tableBody'); tbody.innerHTML = '';
             filtered.forEach(e => {
-                let rowSum = Object.values(e.spends).reduce((a,b) => a+b, 0);
-                let userCells = users.map(u => `<td class="p-3 text-center">${e.spends[u.id] || '-'}</td>`).join('');
-                tbody.innerHTML += `<tr><td class="p-3 text-slate-400 text-center">${e.date.split('-').slice(2)}</td><td class="p-3 font-bold">${e.cat}</td>${userCells}<td class="p-3 text-right font-black text-blue-600">₹${rowSum}</td><td class="p-3 text-center space-x-2"><button onclick="triggerEdit(${e.id})" class="text-blue-500 font-bold">✎</button><button onclick="delEntry(${e.id})" class="text-red-400 font-black">×</button></td></tr>`;
+                let rowSum = 0; let rowMax = Math.max(...Object.values(e.spends));
+                if(!dailyBreakdown[e.date]) dailyBreakdown[e.date] = {};
+                
+                let userCells = users.map(u => {
+                    const v = e.spends[u.id] || 0;
+                    uTotals[u.id] += v; rowSum += v;
+                    dailyBreakdown[e.date][u.name] = (dailyBreakdown[e.date][u.name] || 0) + v;
+                    return `<td class="p-3 text-center dynamic-font" style="color: ${getColor(v, rowMax)}">${v || '-'}</td>`;
+                }).join('');
+                
+                grand += rowSum;
+                dailyAgg[e.date] = (dailyAgg[e.date] || 0) + rowSum;
+                tbody.innerHTML += `<tr><td class="p-3 text-slate-400 text-center">${e.date.split('-').slice(2)}</td><td class="p-3 font-bold">${e.cat || 'Misc'}</td>${userCells}<td class="p-3 text-right font-black text-blue-600">₹${rowSum}</td><td class="p-3 text-center"><button onclick="delEntry(${e.id})" class="text-red-400 font-black">×</button></td></tr>`;
             });
 
-            document.getElementById('tableFoot').innerHTML = `<tr class="bg-slate-50"><td colspan="2" class="p-3">TOTALS</td>` + users.map(u => `<td class="p-3 text-center text-blue-600 font-bold">₹${userTotals[u.id]}</td>`).join('') + `<td class="p-3 text-right text-blue-600 font-black">₹${grand}</td><td></td></tr>`;
-            document.getElementById('grandTotal').innerText = `₹${grand}`;
+            // Input UI Heatmap
+            const maxSpent = Math.max(...Object.values(uTotals));
+            document.getElementById('inputGrid').innerHTML = users.map(u => {
+                return `
+                <div class="bg-white p-2 rounded-xl border flex flex-col shadow-sm">
+                    <div class="flex justify-between items-center text-[9px] font-black uppercase mb-1">
+                        <div class="flex items-center gap-1"><input type="checkbox" id="cb-${u.id}" checked onchange="distributeTotal()" class="w-3 h-3"><span>${u.name}</span></div>
+                        <span class="dynamic-font" style="color: ${getColor(uTotals[u.id], maxSpent)}">₹${uTotals[u.id]}</span>
+                    </div>
+                    <input type="number" id="in-${u.id}" placeholder="0" class="w-full bg-slate-50 rounded p-1 text-sm font-bold text-center outline-none">
+                </div>`;
+            }).join('');
 
-            const sortedDates = Object.keys(dailyAgg).sort();
-            let runningSum = 0;
-            const growthLabels = sortedDates.map(d => d.split('-')[2]);
-            const growthValues = sortedDates.map(d => { runningSum += dailyAgg[d]; return runningSum; });
-            updateCharts(growthLabels, growthValues, userTotals, users);
+            document.getElementById('tableHead').innerHTML = `<th class="p-3 text-center w-12 text-[9px]">Day</th><th class="p-3 text-[9px]">Item</th>` + users.map(u => `<th class="p-3 text-center uppercase text-[9px]">${u.id}</th>`).join('') + `<th class="p-3 text-right text-[9px]">Total</th><th class="p-3"></th>`;
+            
+            // Footer Heatmap
+            const fMax = Math.max(...Object.values(uTotals));
+            const fCells = users.map(u => `<td class="p-3 text-center dynamic-font" style="color: ${getColor(uTotals[u.id], fMax)}">₹${uTotals[u.id]}</td>`).join('');
+            document.getElementById('tableFoot').innerHTML = `<tr class="bg-slate-50 font-black"><td colspan="2" class="p-3">TOTALS</td>${fCells}<td class="p-3 text-right text-blue-600">₹${grand}</td><td></td></tr>`;
+            
+            document.getElementById('grandTotal').innerText = `₹${grand}`;
+            updateCharts(Object.keys(dailyAgg).sort(), dailyAgg, dailyBreakdown, uTotals, users);
         }
 
-        function updateCharts(labels, growth, totals, users) {
+        function updateCharts(dates, agg, breakdown, totals, users) {
             if(gChart) gChart.destroy(); if(pChart) pChart.destroy();
-            const ctxG = document.getElementById('growthChart').getContext('2d');
-            gChart = new Chart(ctxG, {
-                type: 'line', data: { labels, datasets: [{ data: growth, borderColor: '#3b82f6', fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.1, pointRadius: 4 }] },
-                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            let runningSum = 0;
+            const growthVals = dates.map(d => { runningSum += agg[d]; return runningSum; });
+            gChart = new Chart(document.getElementById('growthChart').getContext('2d'), {
+                type: 'line', 
+                data: { labels: dates.map(d => d.split('-')[2]), datasets: [{ data: growthVals, borderColor: '#3b82f6', fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.1, pointRadius: 5 }] },
+                options: { 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (ctx) => {
+                            const date = dates[ctx.dataIndex]; const details = breakdown[date];
+                            let lines = [`Total: ₹${ctx.raw}`];
+                            for(let n in details) if(details[n] > 0) lines.push(`${n}: ₹${details[n]}`);
+                            return lines;
+                        }}}
+                    } 
+                }
             });
-            const ctxP = document.getElementById('pieChart').getContext('2d');
-            pChart = new Chart(ctxP, {
+            pChart = new Chart(document.getElementById('pieChart').getContext('2d'), {
                 type: 'pie', data: { labels: users.map(u => u.name), datasets: [{ data: users.map(u => totals[u.id]), backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'] }] },
                 options: { maintainAspectRatio: false }
             });
@@ -303,7 +231,7 @@
             const canvas = await html2canvas(document.getElementById('capture-area'), { scale: 1.5 });
             const doc = new jsPDF('p', 'mm', 'a4');
             doc.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, (canvas.height * 210) / canvas.width);
-            doc.save('Report.pdf');
+            doc.save('Monthly_Statement.pdf');
         }
         render();
     </script>
